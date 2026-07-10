@@ -255,6 +255,400 @@ The survey items contained in this section are considered frozen for Version 1.0
 
 Future revisions should preserve item IDs to ensure compatibility with scoring logic, AI prompts, analytics, and future research.
 
+## 58A. Recommendation Calibration
+
+### Purpose
+
+The recommendation engine must use the respondent's fashion brand consumption values as the primary basis for all recommendations.
+
+After the 38 assessment items have been completed and scored, the application should collect three short contextual responses to refine the relevance of the AI-generated recommendations.
+
+These responses are recommendation calibration variables, not assessment dimensions. They must not affect dimension scores, value rankings, Top / Middle / Lower value classification, radar chart results, or the respondent's consumption value profile.
+
+The calibration step should appear after the assessment has been completed and scored, but before fashion brand recommendations are generated.
+
+### User Flow
+
+Complete 38 Assessment Items
+
+Calculate Dimension Scores
+
+Generate Consumption Value Profile
+
+Recommendation Calibration
+
+Generate AI Brand Recommendations
+
+### Screen Title
+
+One last step
+
+### User Notice
+
+Display the following message before the calibration questions:
+
+Your fashion brand consumption value profile is ready.
+
+Please answer three short questions to make your brand recommendations more relevant.
+
+These responses will only refine the recommendation context. They will not change your assessment results.
+
+Korean interface copy:
+
+마지막 단계입니다.
+
+패션 브랜드 소비 가치 프로필이 완성되었습니다.
+
+보다 적합한 브랜드를 추천하기 위해 세 가지 짧은 질문에 답해 주세요.
+
+이 응답은 브랜드 추천 맥락을 보완하는 데만 사용되며, 진단 결과에는 영향을 주지 않습니다.
+
+### 58A.1 Country / Region
+
+Question ID: C1
+
+English Question: Where do you currently live?
+
+Korean Question: 현재 어느 국가 또는 지역에 거주하고 있나요?
+
+Response Type: Searchable single-select country dropdown.
+
+The field must combine a dropdown list, text-based search, keyboard navigation, and single selection. Users should not be required to scroll through the full country list.
+
+Country Selector Requirements:
+
+- Include a standardized list of countries and territories.
+- Support searching by country name.
+- Filter results while the user types.
+- Support keyboard navigation with arrow keys and Enter.
+- Display the country name in the active interface language where possible.
+- Store a stable country code separately from the visible label.
+- Allow only one country or region to be selected.
+- Preserve the selected response when the user navigates backward and forward.
+
+Recommended data format:
+
+```json
+{
+  "country_code": "KR",
+  "country_name_en": "South Korea",
+  "country_name_local": "대한민국"
+}
+```
+
+Use ISO 3166-1 alpha-2 country codes wherever possible.
+
+The AI prompt should receive the standardized English country name and country code, not an unverified free-text entry.
+
+Search behavior should be case-insensitive, match partial country names, recognize common English variants where technically practical, and show a clear empty state when no result is found.
+
+Empty-state copy:
+
+No matching country or region found.
+
+Korean:
+
+일치하는 국가 또는 지역을 찾을 수 없습니다.
+
+Purpose:
+
+Country or region may influence brand availability, local market relevance, familiarity with domestic and international brands, and access to particular fashion categories.
+
+Country must only refine the recommendation context. It must not be used to stereotype the respondent or assume their nationality, culture, purchasing power, or personal identity.
+
+### 58A.2 Fashion Interest
+
+Question ID: C2
+
+English Question: How interested are you in fashion brands?
+
+Korean Question: 패션 브랜드에 얼마나 관심이 있나요?
+
+Response Type: Five-point single selection.
+
+| Value | English Label | Korean Label |
+| --- | --- | --- |
+| 1 | Very low interest | 관심이 매우 낮음 |
+| 2 | Low interest | 관심이 낮음 |
+| 3 | Moderate interest | 보통 |
+| 4 | High interest | 관심이 높음 |
+| 5 | Very high interest | 관심이 매우 높음 |
+
+Purpose:
+
+Fashion interest refines explanation depth, familiarity level, and the ratio of established to emerging brands. It must not be interpreted as consumption sophistication, taste, or expertise.
+
+### 58A.3 Preferred Fashion Market
+
+Question ID: C3
+
+English Question: Which fashion market are you primarily interested in exploring?
+
+Korean Question: 어떤 패션 시장의 브랜드를 주로 탐색하고 싶나요?
+
+Response Type: Single selection.
+
+| Value | English Label | Korean Label |
+| --- | --- | --- |
+| womenswear | Womenswear | 여성복 |
+| menswear | Menswear | 남성복 |
+| both | Both Womenswear and Menswear | 여성복과 남성복 모두 |
+| gender_neutral | Gender-neutral Fashion | 젠더 뉴트럴 패션 |
+
+Purpose:
+
+This question identifies the fashion market within which the respondent wants to explore brands. It does not ask for biological sex, gender identity, or the respondent's own gender expression.
+
+The selected market should refine recommendations because the same fashion house may have different histories, product strengths, cultural meanings, design identities, target consumers, and levels of authority across womenswear and menswear.
+
+### Category-Specific Brand Analysis Rule
+
+When generating or explaining recommendations, the AI must evaluate the brand in relation to the selected fashion market.
+
+For each recommended brand, consider whether it has meaningful history in the selected market, whether its reputation is stronger in womenswear, menswear, or both, whether its signature products belong primarily to one category, whether its design philosophy is expressed differently across categories, and whether the imagined wearer or cultural image differs by market.
+
+The AI must avoid statements such as:
+
+This brand has strong heritage.
+
+when the more accurate statement would be:
+
+This brand has strong menswear heritage, while its womenswear identity developed differently.
+
+Brand heritage, craftsmanship, symbolism, and market authority must be assessed category-specifically whenever relevant.
+
+### Market Filtering Rules
+
+Womenswear:
+
+Prioritize brands with relevant womenswear collections, heritage, design identity, signature products, or consumer recognition. Do not recommend a brand solely because it is historically strong in menswear.
+
+Menswear:
+
+Prioritize brands with relevant menswear collections, tailoring or sportswear authority, heritage, signature products, or consumer recognition. Do not assume that a strong womenswear identity automatically constitutes menswear relevance.
+
+Both Womenswear and Menswear:
+
+Recommend brands with meaningful relevance to either or both markets. The explanation should specify whether each brand's strengths differ between womenswear and menswear. Avoid treating the two categories as interchangeable.
+
+Gender-neutral Fashion:
+
+Prioritize brands with explicitly gender-neutral collections, fluid or non-binary design practices, substantial unisex product offerings, styling and sizing systems that support cross-gender wear, or a brand identity not strongly restricted to conventional womenswear or menswear categories. Do not label a brand gender-neutral merely because some individual products can be worn by different genders.
+
+### 58A.4 Completion Rules
+
+All three calibration questions should be completed before recommendations are generated.
+
+However, the system must explain clearly that they do not affect the assessment score.
+
+Recommended interaction:
+
+- Country / Region: Required
+- Fashion Interest: Required
+- Preferred Market: Required
+
+These fields are required for Version 1.0 because they materially influence recommendation relevance.
+
+If the product later permits skipping calibration, missing values must be stored explicitly as null; the AI must not infer them.
+
+### 58A.5 Calibration Data Model
+
+Calibration responses must be stored separately from assessment answers and dimension scores.
+
+Recommended object:
+
+```json
+{
+  "country": {
+    "code": "KR",
+    "name": "South Korea"
+  },
+  "fashion_interest": 4,
+  "preferred_market": "womenswear"
+}
+```
+
+Do not store the preferred market under a field named gender.
+
+Recommended field names:
+
+- country
+- fashion_interest
+- preferred_market
+
+### 58A.6 Updated AI Input Object
+
+The recommendation engine should receive the consumption value profile and calibration object together, while keeping them structurally separate.
+
+```json
+{
+  "assessment_profile": {
+    "top_values": ["Design", "Quality", "Luxury"],
+    "middle_values": ["Innovation", "Brand Philosophy", "Functional"],
+    "lower_values": ["Price", "Sustainability"],
+    "scores": {
+      "Design": 4.6,
+      "Innovation": 3.8,
+      "Price": 2.6,
+      "Functional": 3.2,
+      "Quality": 4.3,
+      "Brand Philosophy": 3.7,
+      "Sustainability": 2.9,
+      "Luxury": 4.1
+    }
+  },
+  "recommendation_calibration": {
+    "country": {
+      "code": "KR",
+      "name": "South Korea"
+    },
+    "fashion_interest": 4,
+    "preferred_market": "womenswear"
+  }
+}
+```
+
+### 58A.7 AI Priority Rules
+
+Priority 1: Consumption Value Profile
+
+The respondent's eight fashion brand consumption values are the primary recommendation criteria. Top Values should receive the greatest weight. Middle Values provide secondary differentiation. Lower Values help prevent poor alignment but must not be treated as values the respondent rejects entirely.
+
+Priority 2: Preferred Fashion Market
+
+The selected fashion market determines which part of a brand's identity, heritage, product range, and consumer image should be evaluated. It refines which brands are relevant and which aspect of each brand should be described. It must not override the respondent's Top Values.
+
+Priority 3: Country / Region
+
+Country or region refines practical accessibility, local recognition, and regional relevance. The recommendation list may still include international or difficult-to-access brands when they provide strong educational or conceptual value. Do not reduce recommendations to locally available retail brands only.
+
+Priority 4: Fashion Interest
+
+Fashion interest refines explanation depth, familiarity level, and the ratio of established to emerging brands. It must not be interpreted as consumption sophistication, taste, or expertise.
+
+### 58A.8 AI Prompt Addition
+
+Add the following block to the Brand Recommendation prompt after the respondent's consumption value profile:
+
+```text
+Recommendation Calibration
+
+Country / Region:
+{{country_name}} ({{country_code}})
+
+Fashion Interest:
+{{fashion_interest}} / 5
+
+Preferred Fashion Market:
+{{preferred_market}}
+
+Use the respondent's fashion brand consumption values as the primary basis for all recommendations.
+
+Use the calibration information only to refine market relevance, accessibility, explanation depth, and brand diversity.
+
+Do not allow calibration variables to override the respondent's Top Values.
+
+Evaluate every brand in relation to the respondent's preferred fashion market.
+
+A brand's womenswear and menswear heritage, authority, product identity, cultural image, and typical wearer may differ.
+
+Do not describe a brand's heritage or identity as universal when it is primarily associated with only one fashion market.
+
+When relevant, explicitly distinguish between the brand's womenswear and menswear positioning.
+```
+
+### 58A.9 Recommendation Output Requirements
+
+Every recommendation must state the market context being evaluated.
+
+Example:
+
+Brand: Loro Piana
+
+Market Context: Womenswear
+
+or
+
+Brand: Loro Piana
+
+Market Context: Menswear
+
+When the respondent selects both, the AI may state:
+
+Market Context: Womenswear and Menswear
+
+Menswear Strength:
+
+Womenswear Strength:
+
+The explanation should distinguish category-specific qualities when those differences materially affect the recommendation.
+
+### 58A.10 Updated Validation Checklist
+
+Before presenting the recommendation list, the AI must verify:
+
+- Does each brand align with at least one Top Value?
+- Is each brand relevant to the selected fashion market?
+- Has the analysis distinguished womenswear and menswear heritage where necessary?
+- Has country been used only as contextual refinement rather than a restrictive filter?
+- Is the explanation depth appropriate to the fashion-interest level?
+- Is there sufficient diversity among the five recommendations?
+- Are unsupported category-specific claims avoided?
+
+If any condition is not satisfied, regenerate or revise the recommendation before presentation.
+
+### 58A.11 UI and Design Requirements
+
+The calibration screen must follow the existing quiet-luxury editorial design system.
+
+Use generous white space, restrained typography, one question block at a time or three clearly separated blocks, no illustrations, no decorative demographic icons, and no wording that frames the questions as personal profiling.
+
+Recommended screen structure:
+
+One last step
+
+A short explanatory paragraph
+
+01 Country / Region
+
+Searchable Dropdown
+
+02 Fashion Interest
+
+1 2 3 4 5
+
+03 Preferred Fashion Market
+
+Womenswear
+
+Menswear
+
+Both
+
+Gender-neutral Fashion
+
+Generate My Recommendations
+
+The primary button must remain disabled until all three required responses are complete.
+
+### 58A.12 Privacy and Interpretation Constraints
+
+Calibration responses are contextual product inputs, not demographic profiling data.
+
+The system must not infer gender identity from preferred market, infer nationality from current residence, infer income from country, infer fashion expertise from fashion interest, or use these variables to make sensitive personal claims.
+
+Version 1.0 should store calibration responses only within the current browser session or local application state, consistent with the product's existing privacy rules.
+
+### 58A.13 Success Criteria
+
+The calibration feature is successfully implemented when:
+
+- Users can search and select a country without free-text inconsistency.
+- All three responses remain separate from assessment scoring.
+- Recommendation results reflect the selected womenswear, menswear, both, or gender-neutral market.
+- The AI distinguishes category-specific brand heritage where relevant.
+- The original consumption value ranking remains unchanged.
+
 ## Appendix E. Assessment Item Mapping
 
 This appendix maps each finalized assessment item to its construct source for documentation and future academic development. The original items below are construct-level source references rather than claims of verbatim reproduction. The finalized items were adapted for undergraduate-friendly fashion brand consumption language.

@@ -42,6 +42,30 @@ const SECTION_INTROS_KO = {
   "Luxury Orientation": "럭셔리는 단순히 높은 가격만을 의미하지 않습니다. 이 섹션은 헤리티지, 장인정신, 희소성, 특별한 경험을 얼마나 중요하게 생각하는지 살펴봅니다.",
 };
 
+const COUNTRIES = [
+  { code: "KR", name: "South Korea", local: "대한민국", aliases: ["korea", "kor", "south korea", "한국"] },
+  { code: "US", name: "United States", local: "미국", aliases: ["usa", "us", "america", "미국"] },
+  { code: "JP", name: "Japan", local: "일본", aliases: ["japan", "jp", "일본"] },
+  { code: "CN", name: "China", local: "중국", aliases: ["china", "cn", "중국"] },
+  { code: "GB", name: "United Kingdom", local: "영국", aliases: ["uk", "britain", "england", "영국"] },
+  { code: "FR", name: "France", local: "프랑스", aliases: ["france", "fr", "프랑스"] },
+  { code: "IT", name: "Italy", local: "이탈리아", aliases: ["italy", "it", "이탈리아"] },
+  { code: "DE", name: "Germany", local: "독일", aliases: ["germany", "de", "독일"] },
+  { code: "ES", name: "Spain", local: "스페인", aliases: ["spain", "es", "스페인"] },
+  { code: "CA", name: "Canada", local: "캐나다", aliases: ["canada", "ca", "캐나다"] },
+  { code: "AU", name: "Australia", local: "호주", aliases: ["australia", "au", "호주"] },
+  { code: "SG", name: "Singapore", local: "싱가포르", aliases: ["singapore", "sg", "싱가포르"] },
+  { code: "TW", name: "Taiwan", local: "대만", aliases: ["taiwan", "tw", "대만"] },
+  { code: "HK", name: "Hong Kong", local: "홍콩", aliases: ["hong kong", "hk", "홍콩"] },
+];
+
+const MARKET_OPTIONS = [
+  { value: "womenswear", label: "여성복" },
+  { value: "menswear", label: "남성복" },
+  { value: "both", label: "여성복과 남성복 모두" },
+  { value: "gender_neutral", label: "젠더 뉴트럴 패션" },
+];
+
 const QUESTIONS = [
   q("D1", "Design", "I am attracted to fashion brands with outstanding design.", "나는 디자인이 뛰어난 패션 브랜드에 매력을 느낀다."),
   q("D2", "Design", "I notice design details that many people tend to overlook.", "나는 다른 사람들이 지나치기 쉬운 디자인의 특징을 알아차리는 편이다."),
@@ -98,12 +122,29 @@ const BRANDS = [
   brand("Muji", "단순함, 기능적 실용성, 합리적인 가격을 중심으로 생활 전반의 기본 가치를 제안하는 브랜드입니다.", ["Functional", "Price"], ["Design", "Sustainability"], ["Luxury Orientation"], ["Basics", "Travel goods", "Cotton staples"]),
 ];
 
+const MARKET_RELEVANCE = {
+  Loewe: ["womenswear", "menswear", "both", "gender_neutral"],
+  "Issey Miyake": ["womenswear", "menswear", "both", "gender_neutral"],
+  Patagonia: ["menswear", "both", "gender_neutral"],
+  Uniqlo: ["womenswear", "menswear", "both", "gender_neutral"],
+  Hermes: ["womenswear", "menswear", "both"],
+  "A.P.C.": ["womenswear", "menswear", "both", "gender_neutral"],
+  COS: ["womenswear", "menswear", "both", "gender_neutral"],
+  "Marine Serre": ["womenswear", "both", "gender_neutral"],
+  "The Row": ["womenswear", "both"],
+  Nike: ["womenswear", "menswear", "both", "gender_neutral"],
+  "Stella McCartney": ["womenswear", "both"],
+  Muji: ["womenswear", "menswear", "both", "gender_neutral"],
+};
+
 const state = {
   screen: "home",
   sectionIndex: 0,
   questionIndex: 0,
   answers: loadAnswers(),
   reflection: "",
+  countryQuery: "",
+  calibration: loadCalibration(),
   expandedBrand: null,
   activeTab: "overview",
   search: "",
@@ -130,6 +171,7 @@ function render() {
     pause: Pause,
     loading: Loading,
     reflection: Reflection,
+    calibration: Calibration,
     results: Results,
   }[state.screen]();
   app.innerHTML = content;
@@ -238,16 +280,62 @@ function Reflection() {
       <div class="actions">
         ${["매우 잘 맞아요", "어느 정도 맞아요", "잘 모르겠어요"].map((label) => `<button class="button ${state.reflection === label ? "primary" : ""}" data-reflection="${label}">${label}</button>`).join("")}
       </div>
-      <div class="footer-actions"><button class="button" data-go="question">이전</button><button class="button primary" data-go="results" ${state.reflection ? "" : "disabled"}>추천 결과 보기</button></div>
+      <div class="footer-actions"><button class="button" data-go="question">이전</button><button class="button primary" data-go="calibration" ${state.reflection ? "" : "disabled"}>마지막 단계로 이동</button></div>
     </div>
   </section>`, "성찰");
+}
+
+function Calibration() {
+  const isReady = calibrationComplete();
+  const matches = countryMatches();
+  return Shell(`<section class="panel intro-grid calibration-screen">
+    <div>
+      <p class="eyebrow">Recommendation Calibration</p>
+      <h2 lang="ko">마지막 단계입니다.</h2>
+    </div>
+    <div>
+      <p class="copy" lang="ko">패션 브랜드 소비 가치 프로필이 완성되었습니다. 보다 적합한 브랜드를 추천하기 위해 세 가지 짧은 질문에 답해 주세요.</p>
+      <p class="copy" lang="ko">이 응답은 브랜드 추천 맥락을 보완하는 데만 사용되며, 진단 결과에는 영향을 주지 않습니다.</p>
+    </div>
+  </section>
+  <section class="panel calibration-grid">
+    <div class="calibration-block">
+      <p class="eyebrow">01 · 필수</p>
+      <h3>국가 / 지역</h3>
+      <p class="copy" lang="ko">현재 어느 국가 또는 지역에 거주하고 있나요?</p>
+      <div class="country-select">
+        <input data-country-search value="${escapeHtml(state.countryQuery)}" placeholder="국가 또는 지역 검색" aria-label="국가 또는 지역 검색" />
+        <div class="country-list" role="listbox">
+          ${matches.length ? matches.map((country) => `<button class="country-option ${state.calibration.country?.code === country.code ? "selected" : ""}" data-country="${country.code}" role="option">${country.local}<span>${country.name}</span></button>`).join("") : `<p class="empty-copy">일치하는 국가 또는 지역을 찾을 수 없습니다.</p>`}
+        </div>
+      </div>
+    </div>
+    <div class="calibration-block">
+      <p class="eyebrow">02 · 필수</p>
+      <h3>패션 관심도</h3>
+      <p class="copy" lang="ko">패션 브랜드에 얼마나 관심이 있나요?</p>
+      <div class="likert compact" role="radiogroup" aria-label="패션 관심도">
+        ${[1, 2, 3, 4, 5].map((n) => `<button class="${state.calibration.fashion_interest === n ? "selected" : ""}" data-interest="${n}" aria-pressed="${state.calibration.fashion_interest === n}">${n}</button>`).join("")}
+      </div>
+      <div class="scale-labels"><span>관심이<br />매우 낮음</span><span>관심이<br />매우 높음</span></div>
+    </div>
+    <div class="calibration-block">
+      <p class="eyebrow">03 · 필수</p>
+      <h3>선호 패션 시장</h3>
+      <p class="copy" lang="ko">어떤 패션 시장의 브랜드를 주로 탐색하고 싶나요?</p>
+      <div class="market-options">
+        ${MARKET_OPTIONS.map((option) => `<button class="market-option ${state.calibration.preferred_market === option.value ? "selected" : ""}" data-market="${option.value}">${option.label}</button>`).join("")}
+      </div>
+    </div>
+  </section>
+  <div class="footer-actions"><button class="button" data-go="reflection">이전</button><button class="button primary" data-go="results" ${isReady ? "" : "disabled"}>추천 결과 보기</button></div>`, "추천 보정");
 }
 
 function Results() {
   const scores = getScores();
   const ranking = getRanking(scores);
   const profile = getProfile();
-  const recommendations = getRecommendations(profile);
+  const recommendations = getRecommendations(profile, state.calibration);
   return Shell(`<section class="panel">
     <p class="eyebrow">소비 가치 프로필</p>
     <h1 class="page-title" lang="ko">당신의 패션 가치가<br />정리되었습니다.</h1>
@@ -270,7 +358,8 @@ function Results() {
   <section class="panel">
     <p class="eyebrow">AI Brand Recommendation</p>
     <h2 lang="ko">추천 브랜드</h2>
-    <p class="copy" lang="ko">이 추천은 당신의 가치 프로필을 바탕으로 생성되었습니다. 브랜드의 우열을 평가하기 위한 순위가 아니라, 탐색을 시작하기 위한 안내입니다.</p>
+    <p class="copy" lang="ko">이 추천은 당신의 가치 프로필을 가장 중요한 기준으로 사용하고, 국가/지역·패션 관심도·선호 시장 응답을 추천 맥락으로만 참고했습니다. 이 보정 응답은 점수와 레이더 차트를 바꾸지 않습니다.</p>
+    <div class="calibration-summary">${calibrationSummary()}</div>
     <div class="recommendations">${recommendations.map((brandItem, i) => recommendationCard(brandItem, profile, i)).join("")}</div>
   </section>
   <section class="panel">
@@ -288,7 +377,7 @@ function recommendationCard(brandItem, profile, index) {
   const tab = state.activeTab;
   return `<article class="card">
     <button class="card-button" data-expand="${brandItem.name}">
-      <span><strong>${brandItem.name}</strong><br /><span class="copy">${brandItem.overview}</span></span>
+      <span><strong>${brandItem.name}</strong><br /><span class="copy">${brandItem.overview}</span><br /><span class="market-context">시장 맥락: ${marketLabelKo(state.calibration.preferred_market)}</span></span>
       <span class="match">${matchLabel(index)}</span>
     </button>
     ${open ? `<div class="card-body">
@@ -302,7 +391,7 @@ function tabContent(tab, brandItem, profile) {
   if (tab === "why") return whyThisBrand(brandItem, profile);
   if (tab === "compare") return compareWithMe(brandItem, profile);
   if (tab === "learn") return learnMore(brandItem);
-  return `<p class="copy" lang="ko">${brandItem.name}은/는 당신의 핵심 가치인 ${listKo(profile.top)}과/와 브랜드가 강조하는 가치가 잘 겹치기 때문에 추천되었습니다.</p><div class="chips">${brandItem.products.map((p) => `<span class="chip">${p}</span>`).join("")}</div>`;
+  return `<p class="copy" lang="ko">${brandItem.name}은/는 당신의 핵심 가치인 ${listKo(profile.top)}과/와 브랜드가 강조하는 가치가 잘 겹치기 때문에 추천되었습니다. 이 설명은 선택한 시장 맥락인 ${marketLabelKo(state.calibration.preferred_market)}을/를 기준으로 조정되었습니다.</p><div class="chips">${brandItem.products.map((p) => `<span class="chip">${p}</span>`).join("")}</div>`;
 }
 
 function whyThisBrand(brandItem, profile) {
@@ -361,6 +450,28 @@ function bind() {
   document.querySelector("[data-next]")?.addEventListener("click", nextQuestion);
   document.querySelectorAll("[data-reflection]").forEach((el) => el.addEventListener("click", () => {
     state.reflection = el.dataset.reflection;
+    render();
+  }));
+  document.querySelector("[data-country-search]")?.addEventListener("input", (event) => {
+    state.countryQuery = event.target.value;
+    render();
+    document.querySelector("[data-country-search]")?.focus();
+  });
+  document.querySelector("[data-country-search]")?.addEventListener("keydown", (event) => {
+    const first = countryMatches()[0];
+    if (event.key === "Enter" && first) {
+      selectCountry(first.code);
+    }
+  });
+  document.querySelectorAll("[data-country]").forEach((el) => el.addEventListener("click", () => selectCountry(el.dataset.country)));
+  document.querySelectorAll("[data-interest]").forEach((el) => el.addEventListener("click", () => {
+    state.calibration.fashion_interest = Number(el.dataset.interest);
+    saveCalibration();
+    render();
+  }));
+  document.querySelectorAll("[data-market]").forEach((el) => el.addEventListener("click", () => {
+    state.calibration.preferred_market = el.dataset.market;
+    saveCalibration();
     render();
   }));
   document.querySelectorAll("[data-expand]").forEach((el) => el.addEventListener("click", () => {
@@ -449,8 +560,11 @@ function restart() {
   if (!confirm("평가를 다시 시작하고 현재 응답을 지울까요?")) return;
   state.answers = {};
   state.reflection = "";
+  state.countryQuery = "";
+  state.calibration = emptyCalibration();
   state.expandedBrand = null;
   localStorage.removeItem("brand-value-answers");
+  localStorage.removeItem("brand-value-calibration");
   state.screen = "home";
   render();
 }
@@ -476,18 +590,21 @@ function getProfile() {
   };
 }
 
-function getRecommendations(profile) {
+function getRecommendations(profile, calibration = state.calibration) {
   return BRANDS.map((brandItem) => ({
     ...brandItem,
-    fit: scoreBrand(brandItem, profile),
+    fit: scoreBrand(brandItem, profile, calibration),
   })).sort((a, b) => b.fit - a.fit).slice(0, 5);
 }
 
-function scoreBrand(brandItem, profile) {
+function scoreBrand(brandItem, profile, calibration) {
   const weight = { top: 4, middle: 2, lower: 0.5 };
-  return profile.top.reduce((sum, value) => sum + levelScore(brandItem, value) * weight.top, 0)
+  const valueFit = profile.top.reduce((sum, value) => sum + levelScore(brandItem, value) * weight.top, 0)
     + profile.middle.reduce((sum, value) => sum + levelScore(brandItem, value) * weight.middle, 0)
     + profile.lower.reduce((sum, value) => sum + levelScore(brandItem, value) * weight.lower, 0);
+  const marketFit = marketRelevant(brandItem, calibration.preferred_market) ? 3 : -4;
+  const interestFit = calibration.fashion_interest >= 4 && ["Marine Serre", "Issey Miyake", "Stella McCartney"].includes(brandItem.name) ? 1 : 0;
+  return valueFit + marketFit + interestFit;
 }
 
 function levelScore(brandItem, value) {
@@ -557,6 +674,64 @@ function loadAnswers() {
   } catch {
     return {};
   }
+}
+
+function emptyCalibration() {
+  return {
+    country: null,
+    fashion_interest: null,
+    preferred_market: null,
+  };
+}
+
+function saveCalibration() {
+  localStorage.setItem("brand-value-calibration", JSON.stringify(state.calibration));
+}
+
+function loadCalibration() {
+  try {
+    return { ...emptyCalibration(), ...JSON.parse(localStorage.getItem("brand-value-calibration") || "{}") };
+  } catch {
+    return emptyCalibration();
+  }
+}
+
+function calibrationComplete() {
+  return Boolean(state.calibration.country?.code && state.calibration.fashion_interest && state.calibration.preferred_market);
+}
+
+function selectCountry(code) {
+  const country = COUNTRIES.find((item) => item.code === code);
+  if (!country) return;
+  state.calibration.country = { code: country.code, name: country.name, local: country.local };
+  state.countryQuery = country.local;
+  saveCalibration();
+  render();
+}
+
+function countryMatches() {
+  const query = state.countryQuery.trim().toLowerCase();
+  const matches = COUNTRIES.filter((country) => {
+    const haystack = [country.code, country.name, country.local, ...country.aliases].join(" ").toLowerCase();
+    return !query || haystack.includes(query);
+  });
+  return matches.slice(0, 6);
+}
+
+function marketRelevant(brandItem, market) {
+  if (!market || market === "both") return true;
+  return (MARKET_RELEVANCE[brandItem.name] || ["both"]).includes(market);
+}
+
+function marketLabelKo(market) {
+  return MARKET_OPTIONS.find((option) => option.value === market)?.label || "미선택";
+}
+
+function calibrationSummary() {
+  const country = state.calibration.country?.local || "미선택";
+  const interest = state.calibration.fashion_interest ? `${state.calibration.fashion_interest} / 5` : "미선택";
+  const market = marketLabelKo(state.calibration.preferred_market);
+  return `<div><strong>국가 / 지역</strong><span>${country}</span></div><div><strong>패션 관심도</strong><span>${interest}</span></div><div><strong>선호 시장</strong><span>${market}</span></div>`;
 }
 
 function fuzzyBrand(needle) {
