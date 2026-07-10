@@ -499,6 +499,109 @@ svg {
   margin-top: 10px;
 }
 
+.calibration-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.calibration-block {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+
+.country-select {
+  display: grid;
+  gap: 10px;
+}
+
+.country-select input {
+  min-height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+  padding: 0 14px;
+}
+
+.country-list {
+  display: grid;
+  gap: 6px;
+  max-height: 244px;
+  overflow: auto;
+}
+
+.country-option,
+.market-option {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 44px;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.country-option span {
+  display: block;
+  color: var(--muted);
+  font-family: var(--latin);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.country-option.selected,
+.market-option.selected {
+  border-color: var(--ink);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.market-options {
+  display: grid;
+  gap: 8px;
+}
+
+.likert.compact {
+  margin-top: 12px;
+}
+
+.calibration-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 22px 0;
+  color: var(--muted);
+}
+
+.calibration-summary div {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.calibration-summary strong,
+.calibration-summary span {
+  display: block;
+}
+
+.calibration-summary strong {
+  color: var(--ink);
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.market-context {
+  display: inline-block;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 8px;
+}
+
+.empty-copy {
+  color: var(--muted);
+  margin: 0;
+}
+
 .notice {
   color: var(--danger);
 }
@@ -556,6 +659,7 @@ svg {
   .intro-grid,
   .results-grid,
   .group-row,
+  .calibration-grid,
   .comparison-row,
   .why-row {
     grid-template-columns: 1fr;
@@ -684,6 +788,10 @@ svg {
 
   .card-button,
   .search-box {
+    grid-template-columns: 1fr;
+  }
+
+  .calibration-summary {
     grid-template-columns: 1fr;
   }
 
