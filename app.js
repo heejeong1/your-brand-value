@@ -122,6 +122,17 @@ const BRANDS = [
   brand("Muji", "단순함, 기능적 실용성, 합리적인 가격을 중심으로 생활 전반의 기본 가치를 제안하는 브랜드입니다.", ["Functional", "Price"], ["Design", "Sustainability"], ["Luxury Orientation"], ["Basics", "Travel goods", "Cotton staples"]),
 ];
 
+const COMPANION_BRANDS = [
+  companionBrand("SANSAN GEAR", "도시형 아웃도어와 유틸리티 감각을 통해 기능성과 실험적 디자인을 함께 탐색할 수 있는 한국 브랜드입니다.", ["Functional", "Innovation", "Design"], ["gender_neutral", "menswear", "both"]),
+  companionBrand("LEESLE", "현대 한복과 일상복의 접점을 통해 한국적 정체성, 브랜드 철학, 전통의 재해석을 살펴볼 수 있는 브랜드입니다.", ["Brand Philosophy", "Design", "Luxury Orientation"], ["womenswear", "both", "gender_neutral"]),
+  companionBrand("Post Archive Faction", "기능적 구조, 실험적 패턴, 테크니컬 디자인을 통해 혁신과 기능성을 탐색하기 좋은 브랜드입니다.", ["Innovation", "Functional", "Design"], ["menswear", "both", "gender_neutral"]),
+  companionBrand("Andersson Bell", "한국 컨템포러리 감성과 젠더 믹스, 섬세한 스타일링을 통해 디자인 가치와 브랜드 정체성을 함께 볼 수 있습니다.", ["Design", "Innovation", "Brand Philosophy"], ["womenswear", "menswear", "both", "gender_neutral"]),
+  companionBrand("RECTO", "절제된 실루엣과 현대적인 여성복 감각을 통해 디자인, 품질, 브랜드 철학을 차분하게 비교해 볼 수 있는 브랜드입니다.", ["Design", "Quality", "Brand Philosophy"], ["womenswear", "both"]),
+  companionBrand("DANHA", "한국적 모티프와 지속가능성, 현대적 전통 해석을 통해 브랜드 철학과 지속가능성을 함께 탐색할 수 있습니다.", ["Sustainability", "Brand Philosophy", "Design"], ["womenswear", "both", "gender_neutral"]),
+  companionBrand("thisisneverthat", "스트리트웨어, 로컬 문화, 접근 가능한 브랜드 경험을 통해 혁신과 가격 가치의 다른 방향을 볼 수 있습니다.", ["Innovation", "Price", "Design"], ["menswear", "both", "gender_neutral"]),
+  companionBrand("KIJUN", "명확한 시각 정체성과 컨템포러리 스타일링을 통해 디자인 가치와 젊은 브랜드 이미지를 탐색하기 좋습니다.", ["Design", "Innovation", "Brand Philosophy"], ["womenswear", "both", "gender_neutral"]),
+];
+
 const MARKET_RELEVANCE = {
   Loewe: ["womenswear", "menswear", "both", "gender_neutral"],
   "Issey Miyake": ["womenswear", "menswear", "both", "gender_neutral"],
@@ -160,6 +171,10 @@ function q(id, dimension, question_en, question_ko) {
 
 function brand(name, overview, core, strong, less, products) {
   return { name, overview, core, strong, less, products };
+}
+
+function companionBrand(name, overview, values, markets) {
+  return { name, overview, values, markets };
 }
 
 function render() {
@@ -336,6 +351,7 @@ function Results() {
   const ranking = getRanking(scores);
   const profile = getProfile();
   const recommendations = getRecommendations(profile, state.calibration);
+  const companionBrands = getCompanionBrands(profile, recommendations, state.calibration);
   return Shell(`<section class="panel">
     <p class="eyebrow">소비 가치 프로필</p>
     <h1 class="page-title" lang="ko">당신의 패션 가치가<br />정리되었습니다.</h1>
@@ -363,6 +379,12 @@ function Results() {
     <div class="recommendations">${recommendations.map((brandItem, i) => recommendationCard(brandItem, profile, i)).join("")}</div>
   </section>
   <section class="panel">
+    <p class="eyebrow">Discovery Layer</p>
+    <h2 lang="ko">함께 볼 수 있는 브랜드</h2>
+    <p class="copy" lang="ko">아래 브랜드는 대표 추천의 대체 순위가 아니라, 당신의 가치와 연결해 탐색을 넓혀볼 수 있는 브랜드입니다.</p>
+    <div class="companion-grid">${companionBrands.map(companionCard).join("")}</div>
+  </section>
+  <section class="panel">
     <h3>왜 추천 목록에 없을까?</h3>
     <p class="copy" lang="ko">추천 목록에 없는 패션 브랜드도 당신의 가치와 비교해 볼 수 있습니다.</p>
     <div class="search-box"><input data-search value="${escapeHtml(state.search)}" placeholder="패션 브랜드 검색" /><button class="button primary" data-analyze>분석</button></div>
@@ -370,6 +392,14 @@ function Results() {
     ${state.searchedBrand ? whyNot(state.searchedBrand, profile, recommendations) : ""}
   </section>
   <div class="footer-actions"><button class="button" data-restart>다시 시작</button><button class="button" data-save>결과 저장</button></div>`, "결과");
+}
+
+function companionCard(brandItem) {
+  return `<article class="companion-card">
+    <strong>${brandItem.name}</strong>
+    <p>${brandItem.overview}</p>
+    <div class="chips">${brandItem.values.map((value) => `<span class="chip">${dimensionTitleKo(value)}</span>`).join("")}</div>
+  </article>`;
 }
 
 function recommendationCard(brandItem, profile, index) {
@@ -494,7 +524,7 @@ function bind() {
   bindSuggestionButtons();
   document.querySelector("[data-analyze]")?.addEventListener("click", analyzeSearch);
   document.querySelector("[data-restart]")?.addEventListener("click", restart);
-  document.querySelector("[data-save]")?.addEventListener("click", () => window.print());
+  document.querySelector("[data-save]")?.addEventListener("click", saveResultsImage);
 }
 
 function go(screen) {
@@ -569,6 +599,120 @@ function restart() {
   render();
 }
 
+function saveResultsImage() {
+  const scores = getScores();
+  const ranking = getRanking(scores);
+  const profile = getProfile();
+  const recommendations = getRecommendations(profile, state.calibration);
+  const companionBrands = getCompanionBrands(profile, recommendations, state.calibration);
+  const canvas = document.createElement("canvas");
+  const scale = 2;
+  const width = 1080;
+  const margin = 72;
+  const contentWidth = width - margin * 2;
+  const lines = [];
+
+  lines.push({ type: "eyebrow", text: "WHAT'S YOUR BRAND VALUE?" });
+  lines.push({ type: "title", text: "당신의 패션 가치 진단 결과" });
+  lines.push({ type: "body", text: summary(profile) });
+  lines.push({ type: "space" });
+  lines.push({ type: "section", text: "가치 순위" });
+  ranking.forEach((item, index) => {
+    lines.push({ type: "row", text: `${index + 1}. ${dimensionTitleKo(item.dimension)}  ${item.score.toFixed(2)}` });
+  });
+  lines.push({ type: "space" });
+  lines.push({ type: "section", text: "추천 브랜드" });
+  recommendations.forEach((brandItem, index) => {
+    lines.push({ type: "brand", text: `${index + 1}. ${brandItem.name} · ${matchLabel(index)}` });
+    lines.push({ type: "body", text: brandItem.overview });
+    lines.push({ type: "caption", text: `시장 맥락: ${marketLabelKo(state.calibration.preferred_market)}` });
+  });
+  lines.push({ type: "space" });
+  lines.push({ type: "section", text: "함께 볼 수 있는 브랜드" });
+  companionBrands.forEach((brandItem) => {
+    lines.push({ type: "brand", text: brandItem.name });
+    lines.push({ type: "body", text: brandItem.overview });
+    lines.push({ type: "caption", text: `연결 가치: ${listKo(brandItem.values)}` });
+  });
+  lines.push({ type: "space" });
+  lines.push({ type: "caption", text: "이 결과는 구매 지시가 아니라 패션 브랜드를 가치 관점에서 탐색하기 위한 참고 자료입니다." });
+
+  canvas.width = width * scale;
+  canvas.height = estimateImageHeight(lines, contentWidth) * scale;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(scale, scale);
+  ctx.fillStyle = "#faf9f6";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  let y = 72;
+  lines.forEach((line) => {
+    const style = imageTextStyle(line.type);
+    if (line.type === "space") {
+      y += 26;
+      return;
+    }
+    ctx.font = style.font;
+    ctx.fillStyle = style.color;
+    const wrapped = wrapCanvasText(ctx, line.text, contentWidth);
+    wrapped.forEach((textLine) => {
+      ctx.fillText(textLine, margin, y);
+      y += style.lineHeight;
+    });
+    y += style.after;
+  });
+
+  const link = document.createElement("a");
+  link.download = "brand-value-result.png";
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+}
+
+function estimateImageHeight(lines, width) {
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  let height = 110;
+  lines.forEach((line) => {
+    if (line.type === "space") {
+      height += 26;
+      return;
+    }
+    const style = imageTextStyle(line.type);
+    ctx.font = style.font;
+    height += wrapCanvasText(ctx, line.text, width).length * style.lineHeight + style.after;
+  });
+  return height + 60;
+}
+
+function imageTextStyle(type) {
+  const styles = {
+    eyebrow: { font: "500 22px Noto Sans KR, sans-serif", color: "#666666", lineHeight: 32, after: 18 },
+    title: { font: "600 58px Noto Sans KR, sans-serif", color: "#111111", lineHeight: 74, after: 26 },
+    section: { font: "600 34px Noto Sans KR, sans-serif", color: "#111111", lineHeight: 48, after: 14 },
+    brand: { font: "600 27px Noto Sans KR, sans-serif", color: "#111111", lineHeight: 40, after: 6 },
+    row: { font: "500 25px Noto Sans KR, sans-serif", color: "#111111", lineHeight: 40, after: 2 },
+    caption: { font: "400 21px Noto Sans KR, sans-serif", color: "#666666", lineHeight: 32, after: 12 },
+    body: { font: "400 24px Noto Sans KR, sans-serif", color: "#444444", lineHeight: 38, after: 12 },
+  };
+  return styles[type] || styles.body;
+}
+
+function wrapCanvasText(ctx, text, maxWidth) {
+  const chars = Array.from(text);
+  const lines = [];
+  let line = "";
+  chars.forEach((char) => {
+    const test = line + char;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line.trim());
+      line = char;
+    } else {
+      line = test;
+    }
+  });
+  if (line.trim()) lines.push(line.trim());
+  return lines;
+}
+
 function getScores() {
   return Object.fromEntries(DIMENSIONS.map(([dimension]) => {
     const items = QUESTIONS.filter((item) => item.dimension === dimension);
@@ -595,6 +739,29 @@ function getRecommendations(profile, calibration = state.calibration) {
     ...brandItem,
     fit: scoreBrand(brandItem, profile, calibration),
   })).sort((a, b) => b.fit - a.fit).slice(0, 5);
+}
+
+function getCompanionBrands(profile, recommendations = [], calibration = state.calibration) {
+  const recommendedNames = new Set(recommendations.map((item) => item.name));
+  return COMPANION_BRANDS
+    .map((brandItem) => ({
+      ...brandItem,
+      fit: companionScore(brandItem, profile, calibration),
+    }))
+    .filter((brandItem) => !recommendedNames.has(brandItem.name))
+    .sort((a, b) => b.fit - a.fit)
+    .slice(0, 6);
+}
+
+function companionScore(brandItem, profile, calibration) {
+  const valueFit = brandItem.values.reduce((sum, value) => {
+    if (profile.top.includes(value)) return sum + 5;
+    if (profile.middle.includes(value)) return sum + 3;
+    return sum + 1;
+  }, 0);
+  const marketFit = !calibration.preferred_market || calibration.preferred_market === "both" || brandItem.markets.includes(calibration.preferred_market) ? 3 : 0;
+  const discoveryFit = calibration.fashion_interest >= 4 ? 2 : 0;
+  return valueFit + marketFit + discoveryFit;
 }
 
 function scoreBrand(brandItem, profile, calibration) {

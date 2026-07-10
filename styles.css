@@ -421,6 +421,31 @@ svg {
   gap: 14px;
 }
 
+.companion-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.companion-card {
+  border-top: 1px solid var(--line);
+  padding: 18px 0;
+}
+
+.companion-card strong {
+  display: block;
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+.companion-card p {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.7;
+  margin: 0 0 14px;
+}
+
 .card {
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -659,6 +684,7 @@ svg {
   .intro-grid,
   .results-grid,
   .group-row,
+  .companion-grid,
   .calibration-grid,
   .comparison-row,
   .why-row {
